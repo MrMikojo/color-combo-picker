@@ -1,6 +1,6 @@
-# MrMikojo's Color Combo Picker — Mecha World Max (Terminal)
+# MrMikojo's Color Combo Picker - (Terminal)
 
-A small terminal tool that pulls a random color combo from your game's palette.
+A small terminal tool that pulls a random color combo from my game's palette.
 
 ## Credits
 
