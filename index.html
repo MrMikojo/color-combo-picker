@@ -6,63 +6,66 @@
 <title>MrMikojo's Color Combo Picker</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #f1f5f9; margin: 0; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
-  .max { width: 100%; max-width: 700px; }
-  header { text-align: center; margin-bottom: 24px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px 0; letter-spacing: -0.5px; }
-  p.sub { color: #94a3b8; margin: 0; font-size: 0.9rem; }
-  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
-  input#search { flex: 1 1 200px; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0b1220; color: #f1f5f9; font-size: 0.95rem; outline: none; }
-  input#search:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
-  button { padding: 10px 18px; border-radius: 8px; border: none; background: #38bdf8; color: #020617; font-weight: 700; cursor: pointer; font-size: 0.95rem; white-space: nowrap; }
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #0b1220; color: #e2e8f0; margin: 0; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; line-height: 1.5; }
+  .max { width: 100%; max-width: 720px; }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 { font-size: 1.25rem; margin: 0 0 2px 0; letter-spacing: 1px; }
+  .sub { color: #94a3b8; margin: 0; font-size: 0.85rem; }
+  .sources { margin: 6px 0 0 0; color: #64748b; font-size: 0.8rem; }
+  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; justify-content: center; }
+  input#search { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font: inherit; font-size: 0.9rem; outline: none; min-width: 200px; }
+  input#search:focus { border-color: #38bdf8; }
+  button { padding: 8px 16px; border-radius: 6px; border: none; background: #38bdf8; color: #020617; font: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; white-space: nowrap; }
   button:hover { background: #7dd3fc; }
   button:active { transform: translateY(1px); }
-  button.secondary { background: #334155; color: #f1f5f9; }
+  button.secondary { background: #334155; color: #e2e8f0; }
   button.secondary:hover { background: #475569; }
-  .combo { border: 1px solid #334155; border-radius: 12px; padding: 20px; background: #0b1220; min-height: 260px; display: flex; flex-direction: column; gap: 12px; }
-  .combo.hidden { display: none; }
-  .combo-name { font-size: 1.25rem; font-weight: 800; color: #38bdf8; margin: 0; word-break: break-word; }
-  .combo-meta { display: flex; gap: 10px; font-size: 0.8rem; color: #94a3b8; }
-  .colors { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-  .color-tile { width: 70px; height: 70px; border-radius: 10px; border: 2px solid #1e293b; position: relative; cursor: pointer; display: flex; align-items: flex-end; padding: 8px; font-size: 0.72rem; font-weight: 700; color: #fff; text-shadow: 0 0 4px rgba(0,0,0,0.8); overflow: hidden; transition: transform .1s, border-color .1s; user-select: none; }
-  .color-tile:hover { transform: scale(1.05); border-color: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.3); }
-  .color-tile.base { border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
-  .color-tile.selected { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.3); }
-  .hex { position: absolute; top: 6px; right: 6px; font-size: 0.62rem; background: rgba(0,0,0,0.55); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
-  .copy-hint { font-size: 0.7rem; color: #64748b; margin-left: 6px; pointer-events: none; }
-  .empty { text-align: center; color: #94a3b8; padding: 40px; border: 1px dashed #334155; border-radius: 12px; background: #0b1220; }
-  .hint { margin-top: 16px; color: #94a3b8; font-size: 0.85rem; text-align: center; }
-  .hint kbd { background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.8rem; color: #cbd5e1; }
-  .footer { margin-top: 24px; text-align: center; color: #64748b; font-size: 0.8rem; border-top: 1px solid #334155; padding-top: 14px; }
+  button.copyall { background: #22c55e; color: #020617; }
+  button.copyall:hover { background: #4ade80; }
+  button.copyall:active { background: #16a34a; }
+
+  /* Terminal output box */
+  .terminal { border: 1px solid #334155; border-radius: 10px; background: #020617; padding: 22px 24px; min-height: 300px; display: flex; flex-direction: column; gap: 10px; white-space: pre-wrap; font-size: 0.92rem; }
+  .terminal.hidden { display: none; }
+  .box { border-top: 1px solid #334155; border-bottom: 1px solid #334155; padding: 10px 0; }
+  .box-title { color: #38bdf8; font-weight: 700; letter-spacing: 2px; }
+  .color-line { margin-left: 2px; color: #cbd5e1; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 2px; border: 1px solid #1e293b; margin-right: 8px; vertical-align: middle; }
+  .name { color: #f8fafc; font-weight: 600; }
+  .hex { color: #94a3b8; }
+  .cursor { color: #38bdf8; font-weight: 700; animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .empty { text-align: center; color: #94a3b8; padding: 40px; border: 1px dashed #334155; border-radius: 12px; background: #0f172a; display: none; }
+  .hint { margin-top: 18px; color: #94a3b8; font-size: 0.85rem; text-align: center; }
+  .hint kbd { background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 0.8rem; color: #cbd5e1; }
+  .copied-msg { color: #22c55e; font-weight: 700; font-size: 0.85rem; text-align: center; margin-top: 10px; display: none; }
+  .footer { margin-top: 22px; text-align: center; color: #64748b; font-size: 0.75rem; border-top: 1px solid #334155; padding-top: 12px; }
 </style>
 </head>
 <body>
   <div class="max">
     <header>
       <h1>MrMikojo&rsquo;s Color Combo Picker</h1>
-      <p class="sub">Random mech loot color combos &mdash; terminal tool, now on the web</p>
+      <p class="sub">Terminal-style random mech loot color combos &mdash; now on the web</p>
+      <p class="sources">Palette sources: &middot; The Japanese Dictionary of Color Combinations (Sawada) &middot; Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)</p>
     </header>
 
     <div class="controls">
       <input type="text" id="search" placeholder="Search combo name or color..." autocomplete="off">
       <button id="btnRandom">Random Combo</button>
+      <button class="secondary copyall" id="btnCopyAll">Copy All Text</button>
       <button class="secondary" id="btnHome">Home</button>
     </div>
 
-    <div id="combo" class="combo">
-      <h2 class="combo-name" id="comboName">Combo Name</h2>
-      <div class="combo-meta" id="comboMeta"></div>
-      <div class="colors" id="colors"></div>
-    </div>
+    <div id="terminal" class="terminal"></div>
+    <div id="empty" class="empty">No combos match your search.</div>
 
-    <div id="empty" class="empty hidden">
-      <p>No combos match your search.</p>
-    </div>
-
-    <p class="hint"><kbd>ENTER</kbd> another &middot; <kbd>ESC</kbd> Home &middot; click a tile to copy its hex</p>
+    <p class="copied-msg" id="copiedMsg">Copied to clipboard!</p>
+    <p class="hint"><kbd>ENTER</kbd> another &middot; <kbd>ESC</kbd> Home &middot; click a hex to copy it</p>
 
     <div class="footer">
-      &copy; MrMikojo &bull; Palette: Japanese Dictionary of Color Combinations (Sawada) + Atari GTIA &bull; MIT
+      &copy; MrMikojo &bull; Palette: Sawada + Atari GTIA &bull; MIT
     </div>
   </div>
 
@@ -72,58 +75,74 @@ const COMBOS = [{"loot_name": "Vector Hull MK-I", "base": {"name": "Black", "hex
 
 const search = document.getElementById('search');
 const btnRandom = document.getElementById('btnRandom');
+const btnCopyAll = document.getElementById('btnCopyAll');
 const btnHome = document.getElementById('btnHome');
-const comboEl = document.getElementById('combo');
-const emptyEl = document.getElementById('empty');
-const nameEl = document.getElementById('comboName');
-const metaEl = document.getElementById('comboMeta');
-const colorsEl = document.getElementById('colors');
+const terminal = document.getElementById('terminal');
+const empty = document.getElementById('empty');
+const copiedMsg = document.getElementById('copiedMsg');
 
 let current = null;
 
-function textColorFor(hex) {
-  const r = parseInt(hex.slice(1,3),16);
-  const g = parseInt(hex.slice(3,5),16);
-  const b = parseInt(hex.slice(5,7),16);
-  const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
-  return lum > 0.5 ? '#020617' : '#f1f5f9';
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 function render(combo) {
   current = combo;
   const all = [combo.base, ...combo.combines_with];
-  nameEl.textContent = combo.loot_name;
-  metaEl.innerHTML = `<strong>${combo.total_colors} colors</strong> &middot; base: ${combo.base.name}`;
-  colorsEl.innerHTML = '';
-  all.forEach((c, i) => {
-    const tile = document.createElement('div');
-    tile.className = 'color-tile' + (i === 0 ? ' base' : '');
-    tile.style.background = c.hex;
-    tile.style.color = textColorFor(c.hex);
-    tile.innerHTML = `<span class="hex">${c.hex}</span>${c.name}<span class="copy-hint">click to copy</span>`;
-    tile.title = c.name + ' ' + c.hex;
-    tile.onclick = () => copyHex(c.hex);
-    colorsEl.appendChild(tile);
+  let lines = [];
+  lines.push('========================================');
+  lines.push('  MrMikojo&rsquo;s Color Combo Picker');
+  lines.push('========================================');
+  lines.push('');
+  lines.push('Palette sources:');
+  lines.push('  - The Japanese Dictionary of Color Combinations (Sawada)');
+  lines.push('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)');
+  lines.push('');
+  lines.push('Combo size (1 = random, 2-8 = exact total colors): ' + combo.total_colors);
+  lines.push('Combo Name:  ' + escapeHtml(combo.loot_name));
+  lines.push('Colors:');
+  all.forEach(c => {
+    lines.push('  <span class="swatch" style="background:' + c.hex + '"></span><span class="name">' + escapeHtml(c.name) + '</span> (<span class="hex">' + c.hex + '</span>)');
   });
-  comboEl.classList.remove('hidden');
-  emptyEl.classList.add('hidden');
-  comboEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  lines.push('');
+  lines.push('<span class="cursor">&gt;</span> Press ENTER for another combo, or ESC to close:');
+  terminal.innerHTML = lines.join('\n');
+  terminal.classList.remove('hidden');
+  empty.style.display = 'none';
+  copiedMsg.style.display = 'none';
+  terminal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyAllText() {
+  if (!current) return;
+  const all = [current.base, ...current.combines_with];
+  let text = [];
+  text.push('========================================');
+  text.push("  MrMikojo's Color Combo Picker");
+  text.push('========================================');
+  text.push('');
+  text.push('Palette sources:');
+  text.push('  - The Japanese Dictionary of Color Combinations (Sawada)');
+  text.push('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)');
+  text.push('');
+  text.push('Combo size (1 = random, 2-8 = exact total colors): ' + current.total_colors);
+  text.push('Combo Name:  ' + current.loot_name);
+  text.push('Colors:');
+  all.forEach(c => {
+    text.push('  - ' + c.name + ' (' + c.hex + ')');
+  });
+  text.push('');
+  text.push('> Press ENTER for another combo, or ESC to close:');
+  navigator.clipboard.writeText(text.join('\n')).then(() => {
+    copiedMsg.style.display = 'block';
+    setTimeout(() => { copiedMsg.style.display = 'none'; }, 1600);
+  });
 }
 
 function pickRandom() {
   const i = Math.floor(Math.random() * COMBOS.length);
   render(COMBOS[i]);
-}
-
-function copyHex(hex) {
-  navigator.clipboard.writeText(hex).then(() => {
-    const old = document.querySelector('.color-tile.copied');
-    if (old) old.classList.remove('copied');
-    // highlight the matching tile
-    for (const t of document.querySelectorAll('.color-tile')) {
-      if (t.textContent.includes(hex)) { t.classList.add('copied'); setTimeout(()=>t.classList.remove('copied'), 900); }
-    }
-  });
 }
 
 function doSearch() {
@@ -137,20 +156,21 @@ function doSearch() {
   );
   if (matches.length) { render(matches[0]); }
   else {
-    comboEl.classList.add('hidden');
-    emptyEl.classList.remove('hidden');
+    terminal.classList.add('hidden');
+    empty.style.display = 'block';
+    copiedMsg.style.display = 'none';
   }
 }
 
 btnRandom.onclick = pickRandom;
 btnHome.onclick = () => { search.value = ''; pickRandom(); };
-search.oninput = () => { /* live-ish; debounce handled below */ };
-let t; search.onkeyup = (e) => {
+btnCopyAll.onclick = copyAllText;
+let t;
+search.onkeyup = (e) => {
   if (e.key === 'Enter') { doSearch(); return; }
   clearTimeout(t);
   t = setTimeout(doSearch, 150);
 };
-// Enter on the page (when focus isn't in an input) picks another
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { btnHome.click(); }
   if (e.key === 'Enter' && document.activeElement === document.body) { pickRandom(); }
