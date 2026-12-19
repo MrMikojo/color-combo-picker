@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MrMikojo's Color Combo Picker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "header"
+        "toolbar"
+        "main";
+    }
+    @media (min-width: 768px) {
+      body {
+        grid-template-columns: 320px 1fr;
+        grid-template-areas:
+          "header header"
+          "toolbar toolbar"
+          "sidebar main";
+      }
+    }
+    header {
+      grid-area: header;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1120;
+    }
+    h1 { font-size: 1.25rem; letter-spacing: -0.5px; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .toolbar {
+      grid-area: toolbar;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1120;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search {
+      flex: 1; min-width: 220px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search:focus { border-color: var(--accent); }
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #020617;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #334155; color: var(--text); }
+    .count { color: var(--muted); font-size: 0.8rem; margin-left: 8px; white-space: nowrap; }
+    aside {
+      grid-area: sidebar;
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      background: #111827;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    @media (min-width: 768px) {
+      aside { border-right: 1px solid var(--border); border-bottom: none; }
+    }
+    .list { flex: 1; overflow: auto; padding: 8px 0; }
+    .list-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background .1s, border-color .1s;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .list-item:hover { background: #1f2937; }
+    .list-item.selected { border-left-color: var(--accent); background: #1e293b; }
+    .swatch-mini { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.3); }
+    .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .hex-mini { font-size: 0.7rem; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
+    main {
+      grid-area: main;
+      padding: 28px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-height: 0;
+    }
+    .empty { color: var(--muted); font-size: 1rem; padding-top: 40px; text-align: center; }
+    .combo-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 760px;
+    }
+    .combo-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+    }
+    .base-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .swatch-big { width: 70px; height: 70px; border-radius: 8px; flex-shrink: 0; border: 2px solid var(--border); }
+    .base-info { flex: 1; }
+    .base-name { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+    .base-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      font-size: 0.95rem;
+      background: #0b1120;
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      cursor: pointer;
+      user-select: all;
+    }
+    .combos-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+    .combos-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .combo-tile {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 150px;
+      height: 110px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: border-color .15s, transform .1s;
+    }
+    .combo-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .combo-tile.selected { border-color: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,0.2); }
+    .ct-swatch { height: 56px; background: #334155; border-bottom: 1px solid var(--border); }
+    .ct-info { padding: 8px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .ct-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ct-hex { font-size: 0.72rem; color: var(--accent); }
+    .combos-none { color: var(--muted); font-style: italic; }
+    .copy-toast {
+      position: fixed;
+      top: 24px; left: 50%; transform: translateX(-50%);
+      background: #166534; color: #fff; padding: 8px 14px;
+      border-radius: 6px; font-size: 0.85rem;
+      opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 50;
+    }
+    .copy-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Color Combo Picker</h1>
+  <div class="sub">Mecha World Max palette &middot; side menu = all color names &middot; click a combo tile to navigate to it</div>
+</header>
+<div class="toolbar">
+  <input type="text" id="search" class="search" placeholder="Search color names or hex&#8230;">
+  <button id="btnHome">Home</button>
+  <button id="btnRandom">Random Combo</button>
+  <button id="btnShowAll" class="secondary">Show All Names</button>
+  <button id="btnCopyBase" class="secondary">Copy Base Hex</button>
+  <span id="count" class="count"></span>
+</div>
+<aside>
+  <div class="list" id="list"></div>
+</aside>
+<main>
+  <div id="emptyView" class="empty">Select a color from the side menu, or press Random Combo</div>
+  <div id="comboView" class="combo-card" style="display:none;">
+    <div class="combo-label" id="modeLabel"></div>
+    <div class="base-row" id="baseRow">
+      <div class="swatch-big" id="baseSwatch"></div>
+      <div class="base-info">
+        <div class="base-name" id="baseName"></div>
+        <div class="base-hex" id="baseHex">#000000</div>
+      </div>
+    </div>
+    <div class="combos-title" id="combosTitle">Combines with:</div>
+    <div class="combos-grid" id="combosGrid"></div>
+    <div class="combos-none" id="combosNone" style="display:none;">No combination colors listed in this file.</div>
+  </div>
+</main>
+<div class="copy-toast" id="toast">Copied hex to clipboard</div>
+<script>
+/* Embedded color data from MrMikojo's Mecha World Max palette */
+const COLORS = [
+  {"name":"Hermosa Pink","hex":"#f9c1ce","rgb":[249,193,206],"cmyk":[0,30,6,0]},
+  {"name":"Corinthian Pink","hex":"#f8b6ba","rgb":[248,182,186],"cmyk":[0,26,25,0]},
+  {"name":"Cameo Pink","hex":"#e0b3b6","rgb":[224,179,182],"cmyk":[0,20,18,0]},
+  {"name":"Fawn","hex":"#d1b0a7","rgb":[209,176,167],"cmyk":[18,31,30,0]},
+  {"name":"Light Brown Drab","hex":"#b59392","rgb":[181,147,146],"cmyk":[21,19,19,0]},
+  {"name":"Coral Red","hex":"#f58e84","rgb":[245,142,132],"cmyk":[0,42,46,0]},
+  {"name":"Fresh Color","hex":"#f6917e","rgb":[246,145,126],"cmyk":[0,41,48,0]},
+  {"name":"Grenadine Pink","hex":"#f48067","rgb":[244,128,103],"cmyk":[0,48,58,0]},
+  {"name":"Eosine Pink","hex":"#f37f94","rgb":[243,127,148],"cmyk":[0,48,33,0]},
+  {"name":"Spinel Red","hex":"#f27291","rgb":[242,114,145],"cmyk":[0,53,40,0]},
+  {"name":"Old Rose","hex":"#d46d7a","rgb":[212,109,122],"cmyk":[0,48,38,0]},
+  {"name":"Eugenia Red A","hex":"#e2625e","rgb":[226,98,94],"cmyk":[0,56,58,0]},
+  {"name":"Eugenia Red B","hex":"#da525d","rgb":[218,82,93],"cmyk":[0,62,57,0]},
+  {"name":"Raw Sienna","hex":"#bb7125","rgb":[187,113,37],"cmyk":[22,38,68,0]},
+  {"name":"Vinaceous Tawny","hex":"#c56127","rgb":[197,97,39],"cmyk":[24,53,60,0]},
+  {"name":"Jasper Red","hex":"#eb5324","rgb":[235,83,36],"cmyk":[43,66,60,0]},
+  {"name":"Spectrum Red","hex":"#e31f26","rgb":[227,31,38],"cmyk":[0,86,88,0]},
+  {"name":"Red Orange","hex":"#dd4027","rgb":[221,64,39],"cmyk":[0,71,82,0]},
+  {"name":"Etruscan Red","hex":"#c55347","rgb":[197,83,71],"cmyk":[33,52,42,0]},
+  {"name":"Burnt Sienna","hex":"#ae5224","rgb":[174,82,36],"cmyk":[29,52,66,0]},
+  {"name":"Ochre Red","hex":"#ab544d","rgb":[171,84,77],"cmyk":[22,41,45,0]},
+  {"name":"Scarlet","hex":"#cb2f43","rgb":[203,47,67],"cmyk":[0,77,67,0]},
+  {"name":"Carmine","hex":"#cc1236","rgb":[204,18,54],"cmyk":[0,91,73,0]},
+  {"name":"Indian Lake","hex":"#c53c69","rgb":[197,60,105],"cmyk":[23,44,45,0]},
+  {"name":"Rosolanc Purple","hex":"#b73f74","rgb":[183,63,116],"cmyk":[23,45,36,0]},
+  {"name":"Pomegranite Purple","hex":"#b71f57","rgb":[183,31,87],"cmyk":[38,37,14,0]},
+  {"name":"Hydrangea Red","hex":"#a94151","rgb":[169,65,81],"cmyk":[33,39,38,0]},
+  {"name":"Brick Red","hex":"#a84222","rgb":[168,66,34],"cmyk":[20,51,64,0]},
+  {"name":"Carmine Red","hex":"#a62c37","rgb":[166,44,55],"cmyk":[31,50,47,0]},
+  {"name":"Pompeian Red","hex":"#ab2439","rgb":[171,36,57],"cmyk":[33,53,46,0]},
+  {"name":"Red","hex":"#a72144","rgb":[167,33,68],"cmyk":[32,61,52,0]},
+  {"name":"Brown","hex":"#7c4226","rgb":[124,66,38],"cmyk":[38,63,66,0]},
+  {"name":"Hay's Russet","hex":"#793327","rgb":[121,51,39],"cmyk":[41,54,58,0]},
+  {"name":"Vandyke Red","hex":"#82241f","rgb":[130,36,31],"cmyk":[56,69,64,0]},
+  {"name":"Pansy Purple","hex":"#7d133a","rgb":[125,19,58],"cmyk":[58,78,64,0]},
+  {"name":"Pale Burnt Lake","hex":"#802626","rgb":[128,38,38],"cmyk":[0,70,70,50]},
+  {"name":"Violet Red","hex":"#642d5e","rgb":[100,45,94],"cmyk":[35,53,38,0]},
+  {"name":"Vistoris Lake","hex":"#6d4145","rgb":[109,65,69],"cmyk":[31,42,29,0]},
+  {"name":"Sulpher Yellow","hex":"#f5ecc2","rgb":[245,236,194],"cmyk":[0,3,21,0]},
+  {"name":"Pale Lemon Yellow","hex":"#ffefae","rgb":[255,239,174],"cmyk":[0,6,31,0]},
+  {"name":"Naples Yellow","hex":"#fbe6a0","rgb":[251,230,160],"cmyk":[0,8,36,0]},
+  {"name":"Ivory Buff","hex":"#ebd3a2","rgb":[235,211,162],"cmyk":[0,10,31,0]},
+  {"name":"Seashell Pink","hex":"#fdd4bd","rgb":[253,212,189],"cmyk":[0,16,25,0]},
+  {"name":"Light Pinkish Cinnamon","hex":"#fcc79b","rgb":[252,199,155],"cmyk":[0,21,23,0]},
+  {"name":"Pinkish Cinnamon","hex":"#eeb480","rgb":[238,180,128],"cmyk":[0,24,33,0]},
+  {"name":"Cinnamon Buff","hex":"#fdc57e","rgb":[253,197,126],"cmyk":[0,22,35,0]},
+  {"name":"Cream Yellow","hex":"#fdbf68","rgb":[253,191,104],"cmyk":[0,25,59,0]},
+  {"name":"Olive Buff","hex":"#c1c494","rgb":[193,196,148],"cmyk":[23,1,22,0]},
+  {"name":"Cossack Green","hex":"#437742","rgb":[67,119,66],"cmyk":[44,0,30,27]},
+  {"name":"Lincoln Green","hex":"#555832","rgb":[85,88,50],"cmyk":[35,0,43,66]},
+  {"name":"Blackish Olive","hex":"#42533e","rgb":[66,83,62],"cmyk":[39,0,23,68]},
+  {"name":"Deep Slate Olive","hex":"#253122","rgb":[37,49,34],"cmyk":[56,0,29,73]},
+  {"name":"Nile Blue","hex":"#bce4e5","rgb":[188,228,229],"cmyk":[18,0,0,11]},
+  {"name":"Pale King's Blue","hex":"#a7d4e4","rgb":[167,212,228],"cmyk":[21,7,3,14]},
+  {"name":"Light Glaucous Blue","hex":"#a5c8d1","rgb":[165,200,209],"cmyk":[18,4,4,13]},
+  {"name":"Salvia Blue","hex":"#97acc8","rgb":[151,172,200],"cmyk":[25,14,15,22]},
+  {"name":"Cobalt Green","hex":"#96d1aa","rgb":[150,209,170],"cmyk":[28,0,19,18]},
+  {"name":"Calamine BLue","hex":"#78cdd0","rgb":[120,205,208],"cmyk":[42,1,1,3]},
+  {"name":"Venice Green","hex":"#62c6bf","rgb":[98,198,191],"cmyk":[51,0,2,31]},
+  {"name":"Cerulian Blue","hex":"#0093a5","rgb":[0,147,165],"cmyk":[100,11,0,35]},
+  {"name":"Peacock Blue","hex":"#00939b","rgb":[0,147,155],"cmyk":[100,11,0,39]},
+  {"name":"Green Blue","hex":"#099197","rgb":[9,145,151],"cmyk":[94,4,0,41]},
+  {"name":"Olympic Blue","hex":"#5a82b3","rgb":[90,130,179],"cmyk":[49,28,0,30]},
+  {"name":"Blue","hex":"#006eb8","rgb":[0,110,184],"cmyk":[100,40,0,28]},
+  {"name":"Antwarp Blue","hex":"#007190","rgb":[0,113,144],"cmyk":[100,21,0,44]},
+  {"name":"Helvetia Blue","hex":"#005b8d","rgb":[0,91,141],"cmyk":[100,35,0,45]},
+  {"name":"Dark Medici Blue","hex":"#547076","rgb":[84,112,118],"cmyk":[29,5,2,44]},
+  {"name":"Dusky Green","hex":"#004f46","rgb":[0,79,70],"cmyk":[100,0,11,45]},
+  {"name":"Deep Lyons Blue","hex":"#1c4286","rgb":[28,66,134],"cmyk":[79,51,0,48]},
+  {"name":"Violet Blue","hex":"#40456a","rgb":[64,69,106],"cmyk":[39,35,0,59]},
+  {"name":"Vandar Poel's Blue","hex":"#064f6e","rgb":[6,79,110],"cmyk":[92,28,0,57]},
+  {"name":"Dark Tyrian Blue","hex":"#12354e","rgb":[18,53,78],"cmyk":[64,32,0,69]},
+  {"name":"Dull Violet Black","hex":"#1e0e3f","rgb":[30,14,63],"cmyk":[56,66,0,75]},
+  {"name":"Deep Indigo","hex":"#051230","rgb":[5,18,48],"cmyk":[89,63,0,70]},
+  {"name":"Deep Slate Green","hex":"#112f2c","rgb":[17,47,44],"cmyk":[53,0,16,78]},
+  {"name":"Grayish Lavender A","hex":"#b5b1d8","rgb":[181,177,216],"cmyk":[16,18,0,15]},
+  {"name":"Grayish Lavender B","hex":"#c0a9b3","rgb":[192,169,179],"cmyk":[21,12,0,30]},
+  {"name":"Laelia Pink","hex":"#ca92a8","rgb":[202,146,168],"cmyk":[22,28,19,21]},
+  {"name":"Lilac","hex":"#b984af","rgb":[185,132,175],"cmyk":[19,29,0,31]},
+  {"name":"Eupatorium Purple","hex":"#bf5892","rgb":[191,88,146],"cmyk":[27,45,22,21]},
+  {"name":"Light Mauve","hex":"#9a72aa","rgb":[154,114,170],"cmyk":[24,33,0,33]},
+  {"name":"Aconite Violet","hex":"#a36aa5","rgb":[163,106,165],"cmyk":[22,35,19,35]},
+  {"name":"Dull Blue Violet","hex":"#80719e","rgb":[128,113,158],"cmyk":[23,10,0,38]},
+  {"name":"Blue Violet","hex":"#6450a1","rgb":[100,80,161],"cmyk":[38,50,0,37]},
+  {"name":"Purple Drab","hex":"#84565b","rgb":[132,86,91],"cmyk":[22,33,22,37]},
+  {"name":"Deep Violet / Plumbeous","hex":"#70727c","rgb":[112,114,124],"cmyk":[10,0,0,54]},
+  {"name":"Veronia Purple","hex":"#8c4c62","rgb":[140,76,98],"cmyk":[45,23,0,45]},
+  {"name":"Dark Slate Purple","hex":"#704357","rgb":[112,67,87],"cmyk":[38,23,0,66]},
+  {"name":"Taupe Brown","hex":"#7a4456","rgb":[122,68,86],"cmyk":[23,45,31,38]},
+  {"name":"Violet Carmine","hex":"#713b4c","rgb":[113,59,76],"cmyk":[45,36,0,54]},
+  {"name":"Violet","hex":"#4f4086","rgb":[79,64,134],"cmyk":[41,52,0,48]},
+  {"name":"Red Violet","hex":"#59256a","rgb":[89,37,106],"cmyk":[45,65,0,63]},
+  {"name":"Cotinga Purple","hex":"#501345","rgb":[80,19,69],"cmyk":[69,71,0,69]},
+  {"name":"Dusky Madder Violet","hex":"#4e1d4c","rgb":[78,29,76],"cmyk":[61,62,0,70]},
+  {"name":"White","hex":"#ffffff","rgb":[255,255,255],"cmyk":[0,0,0,0]},
+  {"name":"Neutral Gray","hex":"#b6bfc1","rgb":[182,191,193],"cmyk":[24,1,0,25]},
+  {"name":"Mineral Gray","hex":"#a2b0ad","rgb":[162,176,173],"cmyk":[25,0,2,32]},
+  {"name":"Warm Gray","hex":"#a1a39a","rgb":[161,163,154],"cmyk":[1,0,5,36]},
+  {"name":"Slate Color","hex":"#34454c","rgb":[52,69,76],"cmyk":[31,0,27,73]},
+  {"name":"Black","hex":"#111314","rgb":[17,19,20],"cmyk":[56,52,62,94]},
+  {"name":"Hermosa Pink","hex":"#f9c1ce","rgb":[249,193,206],"cmyk":[0,30,6,0]},
+  {"name":"Corinthian Pink","hex":"#f8b6ba","rgb":[248,182,186],"cmyk":[0,26,25,0]},
+  {"name":"Cameo Pink","hex":"#e0b3b6","rgb":[224,179,182],"cmyk":[0,20,18,0]},
+  {"name":"Fawn","hex":"#d1b0a7","rgb":[209,176,167],"cmyk":[18,31,30,0]},
+  {"name":"Light Brown Drab","hex":"#b59392","rgb":[181,147,146],"cmyk":[21,19,19,0]},
+  {"name":"Coral Red","hex":"#f58e84","rgb":[245,142,132],"cmyk":[0,42,46,0]},
+  {"name":"Fresh Color","hex":"#f6917e","rgb":[246,145,126],"cmyk":[0,41,48,0]},
+  {"name":"Grenadine Pink","hex":"#f48067","rgb":[244,128,103],"cmyk":[0,48,58,0]},
+  {"name":"Eosine Pink","hex":"#f37f94","rgb":[243,127,148],"cmyk":[0,48,33,0]},
+  {"name":"Spinel Red","hex":"#f27291","rgb":[242,114,145],"cmyk":[0,53,40,0]},
+  {"name":"Old Rose","hex":"#d46d7a","rgb":[212,109,122],"cmyk":[0,48,38,0]},
+  {"name":"Eugenia Red A","hex":"#e2625e","rgb":[226,98,94],"cmyk":[0,56,58,0]},
+  {"name":"Eugenia Red B","hex":"#da525d","rgb":[218,82,93],"cmyk":[0,62,57,0]},
+  {"name":"Raw Sienna","hex":"#bb7125","rgb":[187,113,37],"cmyk":[22,38,68,0]},
+  {"name":"Vinaceous Tawny","hex":"#c56127","rgb":[197,97,39],"cmyk":[24,53,60,0]},
+  {"name":"Jasper Red","hex":"#eb5324","rgb":[235,83,36],"cmyk":[43,66,60,0]},
+  {"name":"Spectrum Red","hex":"#e31f26","rgb":[227,31,38],"cmyk":[0,86,88,0]},
+  {"name":"Red Orange","hex":"#dd4027","rgb":[221,64,39],"cmyk":[0,71,82,0]},
+  {"name":"Etruscan Red","hex":"#c55347","rgb":[197,83,71],"cmyk":[33,52,42,0]},
+  {"name":"Burnt Sienna","hex":"#ae5224","rgb":[174,82,36],"cmyk":[29,52,66,0]},
+  {"name":"Ochre Red","hex":"#ab544d","rgb":[171,84,77],"cmyk":[22,41,45,0]},
+  {"name":"Scarlet","hex":"#cb2f43","rgb":[203,47,67],"cmyk":[0,77,67,0]},
+  {"name":"Carmine","hex":"#cc1236","rgb":[204,18,54],"cmyk":[0,91,73,0]},
+  {"name":"Indian Lake","hex":"#c53c69","rgb":[197,60,105],"cmyk":[23,44,45,0]},
+  {"name":"Rosolanc Purple","hex":"#b73f74","rgb":[183,63,116],"cmyk":[23,45,36,0]},
+  {"name":"Pomegranite Purple","hex":"#b71f57","rgb":[183,31,87],"cmyk":[38,37,14,0]},
+  {"name":"Hydrangea Red","hex":"#a94151","rgb":[169,65,81],"cmyk":[33,39,38,0]},
+  {"name":"Brick Red","hex":"#a84222","rgb":[168,66,34],"cmyk":[20,51,64,0]},
+  {"name":"Carmine Red","hex":"#a62c37","rgb":[166,44,55],"cmyk":[31,50,47,0]},
+  {"name":"Pompeian Red","hex":"#ab2439","rgb":[171,36,57],"cmyk":[33,53,46,0]},
+  {"name":"Red","hex":"#a72144","rgb":[167,33,68],"cmyk":[32,61,52,0]},
+  {"name":"Brown","hex":"#7c4226","rgb":[124,66,38],"cmyk":[38,63,66,0]},
+  {"name":"Hay's Russet","hex":"#793327","rgb":[121,51,39],"cmyk":[41,54,58,0]},
+  {"name":"Vandyke Red","hex":"#82241f","rgb":[130,36,31],"cmyk":[56,69,64,0]},
+  {"name":"Pansy Purple","hex":"#7d133a","rgb":[125,19,58],"cmyk":[58,78,64,0]},
+  {"name":"Pale Burnt Lake","hex":"#802626","rgb":[128,38,38],"cmyk":[0,70,70,50]},
+  {"name":"Violet Red","hex":"#642d5e","rgb":[100,45,94],"cmyk":[35,53,38,0]},
+  {"name":"Vistoris Lake","hex":"#6d4145","rgb":[109,65,69],"cmyk":[31,42,29,0]},
+  {"name":"Sulpher Yellow","hex":"#f5ecc2","rgb":[245,236,194],"cmyk":[0,3,21,0]},
+  {"name":"Pale Lemon Yellow","hex":"#ffefae","rgb":[255,239,174],"cmyk":[0,6,31,0]},
+  {"name":"Naples Yellow","hex":"#fbe6a0","rgb":[251,230,160],"cmyk":[0,8,36,0]},
+  {"name":"Ivory Buff","hex":"#ebd3a2","rgb":[235,211,162],"cmyk":[0,10,31,0]},
+  {"name":"Seashell Pink","hex":"#fdd4bd","rgb":[253,212,189],"cmyk":[0,16,25,0]},
+  {"name":"Light Pinkish Cinnamon","hex":"#fcc79b","rgb":[252,199,155],"cmyk":[0,21,23,0]},
+  {"name":"Pinkish Cinnamon","hex":"#eeb480","rgb":[238,180,128],"cmyk":[0,24,33,0]},
+  {"name":"Cinnamon Buff","hex":"#fdc57e","rgb":[253,197,126],"cmyk":[0,22,35,0]},
+  {"name":"Cream Yellow","hex":"#fdbf68","rgb":[253,191,104],"cmyk":[0,25,59,0]},
+  {"name":"Olive Buff","hex":"#c1c494","rgb":[193,196,148],"cmyk":[23,1,22,0]},
+  {"name":"Cossack Green","hex":"#437742","rgb":[67,119,66],"cmyk":[44,0,30,27]},
+  {"name":"Lincoln Green","hex":"#555832","rgb":[85,88,50],"cmyk":[35,0,43,66]},
+  {"name":"Blackish Olive","hex":"#42533e","rgb":[66,83,62],"cmyk":[39,0,23,68]},
+  {"name":"Deep Slate Olive","hex":"#253122","rgb":[37,49,34],"cmyk":[56,0,29,73]},
+  {"name":"Nile Blue","hex":"#bce4e5","rgb":[188,228,229],"cmyk":[18,0,0,11]},
+  {"name":"Pale King's Blue","hex":"#a7d4e4","rgb":[167,212,228],"cmyk":[21,7,3,14]},
+  {"name":"Light Glaucous Blue","hex":"#a5c8d1","rgb":[165,200,209],"cmyk":[18,4,4,13]},
+  {"name":"Salvia Blue","hex":"#97acc8","rgb":[151,172,200],"cmyk":[25,14,15,22]},
+  {"name":"Cobalt Green","hex":"#96d1aa","rgb":[150,209,170],"cmyk":[28,0,19,18]},
+  {"name":"Calamine BLue","hex":"#78cdd0","rgb":[120,205,208],"cmyk":[42,1,1,3]},
+  {"name":"Venice Green","hex":"#62c6bf","rgb":[98,198,191],"cmyk":[51,0,2,31]},
+  {"name":"Cerulian Blue","hex":"#0093a5","rgb":[0,147,165],"cmyk":[100,11,0,35]},
+  {"name":"Peacock Blue","hex":"#00939b","rgb":[0,147,155],"cmyk":[100,11,0,39]},
+  {"name":"Green Blue","hex":"#099197","rgb":[9,145,151],"cmyk":[94,4,0,41]},
+  {"name":"Olympic Blue","hex":"#5a82b3","rgb":[90,130,179],"cmyk":[49,28,0,30]},
+  {"name":"Blue","hex":"#006eb8","rgb":[0,110,184],"cmyk":[100,40,0,28]},
+  {"name":"Antwarp Blue","hex":"#007190","rgb":[0,113,144],"cmyk":[100,21,0,44]},
+  {"name":"Helvetia Blue","hex":"#005b8d","rgb":[0,91,141],"cmyk":[100,35,0,45]},
+  {"name":"Dark Medici Blue","hex":"#547076","rgb":[84,112,118],"cmyk":[29,5,2,44]},
+  {"name":"Dusky Green","hex":"#004f46","rgb":[0,79,70],"cmyk":[100,0,11,45]},
+  {"name":"Deep Lyons Blue","hex":"#1c4286","rgb":[28,66,134],"cmyk":[79,51,0,48]},
+  {"name":"Violet Blue","hex":"#40456a","rgb":[64,69,106],"cmyk":[39,35,0,59]},
+  {"name":"Vandar Poel's Blue","hex":"#064f6e","rgb":[6,79,110],"cmyk":[92,28,0,57]},
+  {"name":"Dark Tyrian Blue","hex":"#12354e","rgb":[18,53,78],"cmyk":[64,32,0,69]},
+  {"name":"Dull Violet Black","hex":"#1e0e3f","rgb":[30,14,63],"cmyk":[56,66,0,75]},
+  {"name":"Deep Indigo","hex":"#051230","rgb":[5,18,48],"cmyk":[89,63,0,70]},
+  {"name":"Deep Slate Green","hex":"#112f2c","rgb":[17,47,44],"cmyk":[53,0,16,78]},
+  {"name":"Grayish Lavender A","hex":"#b5b1d8","rgb":[181,177,216],"cmyk":[16,18,0,15]},
+  {"name":"Grayish Lavender B","hex":"#c0a9b3","rgb":[192,169,179],"cmyk":[21,12,0,30]},
+  {"name":"Laelia Pink","hex":"#ca92a8","rgb":[202,146,168],"cmyk":[22,28,19,21]},
+  {"name":"Lilac","hex":"#b984af","rgb":[185,132,175],"cmyk":[19,29,0,31]},
+  {"name":"Eupatorium Purple","hex":"#bf5892","rgb":[191,88,146],"cmyk":[27,45,22,21]},
+  {"name":"Light Mauve","hex":"#9a72aa","rgb":[154,114,170],"cmyk":[24,33,0,33]},
+  {"name":"Aconite Violet","hex":"#a36aa5","rgb":[163,106,165],"cmyk":[22,35,19,35]},
+  {"name":"Dull Blue Violet","hex":"#80719e","rgb":[128,113,158],"cmyk":[23,10,0,38]},
+  {"name":"Blue Violet","hex":"#6450a1","rgb":[100,80,161],"cmyk":[38,50,0,37]},
+  {"name":"Purple Drab","hex":"#84565b","rgb":[132,86,91],"cmyk":[22,33,22,37]},
+  {"name":"Deep Violet / Plumbeous","hex":"#70727c","rgb":[112,114,124],"cmyk":[10,0,0,54]},
+  {"name":"Veronia Purple","hex":"#8c4c62","rgb":[140,76,98],"cmyk":[45,23,0,45]},
+  {"name":"Dark Slate Purple","hex":"#704357","rgb":[112,67,87],"cmyk":[38,23,0,66]},
+  {"name":"Taupe Brown","hex":"#7a4456","rgb":[122,68,86],"cmyk":[23,45,31,38]},
+  {"name":"Violet Carmine","hex":"#713b4c","rgb":[113,59,76],"cmyk":[45,36,0,54]},
+  {"name":"Violet","hex":"#4f4086","rgb":[79,64,134],"cmyk":[41,52,0,48]},
+  {"name":"Red Violet","hex":"#59256a","rgb":[89,37,106],"cmyk":[45,65,0,63]},
+  {"name":"Cotinga Purple","hex":"#501345","rgb":[80,19,69],"cmyk":[69,71,0,69]},
+  {"name":"Dusky Madder Violet","hex":"#4e1d4c","rgb":[78,29,76],"cmyk":[61,62,0,70]},
+  {"name":"White","hex":"#ffffff","rgb":[255,255,255],"cmyk":[0,0,0,0]},
+  {"name":"Neutral Gray","hex":"#b6bfc1","rgb":[182,191,193],"cmyk":[24,1,0,25]},
+  {"name":"Mineral Gray","hex":"#a2b0ad","rgb":[162,176,173],"cmyk":[25,0,2,32]},
+  {"name":"Warm Gray","hex":"#a1a39a","rgb":[161,163,154],"cmyk":[1,0,5,36]},
+  {"name":"Slate Color","hex":"#34454c","rgb":[52,69,76],"cmyk":[31,0,27,73]},
+  {"name":"Black","hex":"#111314","rgb":[17,19,20],"cmyk":[56,52,62,94]},
+  {"name":"Hermosa Pink","hex":"#f9c1ce","rgb":[249,193,206],"cmyk":[0,30,6,0]},
+  {"name":"Corinthian Pink","hex":"#f8b6ba","rgb":[248,182,186],"cmyk":[0,26,25,0]}
+];
+
+/* Initialize state */
+let baseIndex = null;
+let comboMode = false;
+const modeLabel = document.getElementById('modeLabel');
+const baseRow = document.getElementById('baseRow');
+const baseSwatch = document.getElementById('baseSwatch');
+const baseName = document.getElementById('baseName');
+const baseHex = document.getElementById('baseHex');
+const combosTitle = document.getElementById('combosTitle');
+const combosGrid = document.getElementById('combosGrid');
+const combosNone = document.getElementById('combosNone');
+const emptyView = document.getElementById('emptyView');
+const comboView = document.getElementById('comboView');
+const list = document.getElementById('list');
+const search = document.getElementById('search');
+const count = document.getElementById('count');
+const btnHome = document.getElementById('btnHome');
+const btnRandom = document.getElementById('btnRandom');
+const btnShowAll = document.getElementById('btnShowAll');
+const btnCopyBase = document.getElementById('btnCopyBase');
+const toast = document.getElementById('toast');
+
+/* Helpers */
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+function filteredColors() { const q = search.value.toLowerCase(); return COLORS.filter(c => c.name.toLowerCase().includes(q) || c.hex.toLowerCase().includes(q)); }
+function renderList(selectedIdx) {
+  const fc = filteredColors();
+  count.textContent = fc.length + ' color' + (fc.length===1?'':'s') + (fc.length===COLORS.length?'':' of '+COLORS.length);
+  list.innerHTML='';
+  fc.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='list-item'+(selectedIdx===c.idx?' selected':'');
+    div.innerHTML='<div class="swatch-mini" style="background:'+c.hex+'"></div><div class="name">'+escapeHtml(c.name)+'</div><div class="hex-mini">'+c.hex+'</div>';
+    div.onclick=()=>{ baseIndex=c.idx; comboMode=true; showCombo(byIdx[c.idx]); };
+    list.appendChild(div);
+  });
+}
+function showCombo(base){
+  baseIndex=base.idx; comboMode=true; comboView.style.display='block'; emptyView.style.display='none';
+  modeLabel.textContent='Combo — '+escapeHtml(base.name);
+  baseRow.style.display='flex'; baseSwatch.style.background=base.hex; baseName.textContent=escapeHtml(base.name); baseHex.textContent=base.hex;
+  combosGrid.innerHTML=''; combosNone.style.display='none';
+  const comboIdxs=(base.combinations||[]).filter(i=>COLORS[i]);
+  const comboColors=comboIdxs.map(i=>COLORS[i]);
+  if(comboColors.length===0){ combosNone.style.display='block'; renderList(baseIndex); return; }
+  comboColors.forEach(c=>{
+    const div=document.createElement('div'); div.className='combo-tile'+(c.idx===baseIndex?' selected':'');
+    div.innerHTML='<div class="ct-swatch" style="background:'+c.hex+'"></div><div class="ct-info"><div class="ct-name">'+escapeHtml(c.name)+'</div><div class="ct-hex">'+c.hex+'</div></div>';
+    div.onclick=(e)=>{ e.stopPropagation(); baseIndex=c.idx; showCombo(byIdx[c.idx]); renderList(baseIndex); };
+    combosGrid.appendChild(div);
+  });
+  renderList(baseIndex);
+}
+function goHome(){
+  comboMode=false; baseIndex=null; search.value=''; modeLabel.textContent=''; baseRow.style.display='none'; combosGrid.innerHTML=''; combosNone.style.display='none'; comboView.style.display='none'; emptyView.style.display='block'; emptyView.textContent='Select a color from the side menu, or press Random Combo'; renderList(null);
+}
+function waitForKey(){return new Promise(r=>{const ua=navigator.userAgent;const isiOS=ua&&/iPad|iPhone|iPod/.test(ua);if(isiOS){const{default:setTimeout}=navigator;iOSDeviceOrientationEvent.preventDefault();window.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){r(e.key);window.removeEventListener('keydown',arguments.callee)}},false)}else{window.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){r(e.key);window.removeEventListener('keydown',arguments.callee)}},false)}}});}
+
+// Event handlers
+btnHome.onclick=goHome;
+btnRandom.onclick=()=>{ const pick=COLORS[Math.floor(Math.random()*COLORS.length)]; baseIndex=pick.idx; comboMode=true; showCombo(pick); };
+btnShowAll.onclick=goHome;
+btnCopyBase.onclick=()=>{ if(baseIndex===null){alert('Pick a base color first.');return;} const c=COLORS.find(x=>x.idx===baseIndex); navigator.clipboard.writeText(c.hex).then(()=>{ toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1400); }); };
+search.oninput=()=>{ const fc=filteredColors(); if(comboMode&&baseIndex!==null){ const c=COLORS[baseIndex]; if(c.name.toLowerCase().includes(search.value.toLowerCase())||c.hex.toLowerCase().includes(search.value.toLowerCase())){ showCombo(c); renderList(baseIndex); } else { comboMode=false; baseIndex=null; comboView.style.display='none'; emptyView.style.display='block'; renderList(null); } } else { if(fc.length===0){ comboView.style.display='none'; emptyView.style.display='block'; renderList(null); return; } comboView.style.display='none'; emptyView.style.display='none'; renderList(null); } };
+
+renderList(null);
+</script>
+</body>
+</html>
