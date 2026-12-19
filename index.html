@@ -6,16 +6,16 @@
 <title>MrMikojo's Color Combo Picker</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #0b1220; color: #e2e8f0; margin: 0; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; line-height: 1.5; }
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #0b1220; color: #e2e8f0; margin: 0; padding: 12px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; line-height: 1.4; overflow-x: hidden; }
   .max { width: 100%; max-width: 720px; }
-  header { text-align: center; margin-bottom: 18px; }
-  h1 { font-size: 1.25rem; margin: 0 0 2px 0; letter-spacing: 1px; }
-  .sub { color: #94a3b8; margin: 0; font-size: 0.85rem; }
-  .sources { margin: 6px 0 0 0; color: #64748b; font-size: 0.8rem; }
-  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; justify-content: center; }
-  input#search { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font: inherit; font-size: 0.9rem; outline: none; min-width: 200px; }
+  header { text-align: center; margin-bottom: 12px; }
+  h1 { font-size: 1.15rem; margin: 0 0 2px 0; letter-spacing: 1px; }
+  .sub { color: #94a3b8; margin: 0; font-size: 0.8rem; }
+  .sources { margin: 4px 0 0 0; color: #64748b; font-size: 0.75rem; }
+  .controls { display: flex; flex-direction: column; gap: 7px; align-items: stretch; margin-bottom: 12px; }
+  input#search { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font: inherit; font-size: 0.95rem; outline: none; box-sizing: border-box; }
   input#search:focus { border-color: #38bdf8; }
-  button { padding: 8px 16px; border-radius: 6px; border: none; background: #38bdf8; color: #020617; font: inherit; font-weight: 700; cursor: pointer; font-size: 0.9rem; white-space: nowrap; }
+  button { padding: 9px 14px; border-radius: 6px; border: none; background: #38bdf8; color: #020617; font: inherit; font-weight: 700; cursor: pointer; font-size: 0.95rem; min-height: 42px; width: 100%; }
   button:hover { background: #7dd3fc; }
   button:active { transform: translateY(1px); }
   button.secondary { background: #334155; color: #e2e8f0; }
@@ -24,8 +24,15 @@
   button.copyall:hover { background: #4ade80; }
   button.copyall:active { background: #16a34a; }
 
+  /* Larger screens: controls in one row */
+  @media (min-width: 560px) {
+    .controls { flex-direction: row; align-items: center; }
+    input#search { width: auto; min-width: 200px; }
+    button { width: auto; min-width: 130px; }
+  }
+
   /* Terminal output box */
-  .terminal { border: 1px solid #334155; border-radius: 10px; background: #020617; padding: 22px 24px; min-height: 300px; display: flex; flex-direction: column; gap: 10px; white-space: pre-wrap; font-size: 0.92rem; }
+  .terminal { border: 1px solid #334155; border-radius: 8px; background: #020617; padding: 12px 14px; min-height: 220px; display: flex; flex-direction: column; gap: 5px; white-space: pre-wrap; font-size: 0.88rem; overflow-wrap: break-word; word-break: normal; }
   .terminal.hidden { display: none; }
   .box { border-top: 1px solid #334155; border-bottom: 1px solid #334155; padding: 10px 0; }
   .box-title { color: #38bdf8; font-weight: 700; letter-spacing: 2px; }
@@ -36,11 +43,23 @@
   .cursor { color: #38bdf8; font-weight: 700; animation: blink 1s step-end infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
-  .empty { text-align: center; color: #94a3b8; padding: 40px; border: 1px dashed #334155; border-radius: 12px; background: #0f172a; display: none; }
-  .hint { margin-top: 18px; color: #94a3b8; font-size: 0.85rem; text-align: center; }
+  .empty { text-align: center; color: #94a3b8; padding: 24px; border: 1px dashed #334155; border-radius: 10px; background: #0f172a; display: none; }
+  .hint { margin-top: 12px; color: #94a3b8; font-size: 0.8rem; text-align: center; }
   .hint kbd { background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 0.8rem; color: #cbd5e1; }
-  .copied-msg { color: #22c55e; font-weight: 700; font-size: 0.85rem; text-align: center; margin-top: 10px; display: none; }
-  .footer { margin-top: 22px; text-align: center; color: #64748b; font-size: 0.75rem; border-top: 1px solid #334155; padding-top: 12px; }
+  .copied-msg { color: #22c55e; font-weight: 700; font-size: 0.8rem; text-align: center; margin-top: 8px; display: none; }
+  .footer { margin-top: 16px; text-align: center; color: #64748b; font-size: 0.7rem; border-top: 1px solid #334155; padding-top: 10px; }
+
+  /* Mobile fine-tuning */
+  @media (max-width: 559px) {
+    body { padding: 12px; }
+    header { margin-bottom: 14px; }
+    h1 { font-size: 1.1rem; letter-spacing: 0.5px; }
+    .sub { font-size: 0.8rem; }
+    .sources { font-size: 0.75rem; }
+    .terminal { padding: 14px 16px; font-size: 0.88rem; gap: 7px; }
+    .hint { margin-top: 14px; font-size: 0.8rem; }
+    .footer { margin-top: 16px; font-size: 0.7rem; }
+  }
 </style>
 </head>
 <body>
@@ -54,15 +73,14 @@
     <div class="controls">
       <input type="text" id="search" placeholder="Search combo name or color..." autocomplete="off">
       <button id="btnRandom">Random Combo</button>
-      <button class="secondary copyall" id="btnCopyAll">Copy All Text</button>
-      <button class="secondary" id="btnHome">Home</button>
+      <button class="secondary copyall" id="btnCopyAll">Copy Colors</button>
     </div>
 
     <div id="terminal" class="terminal"></div>
     <div id="empty" class="empty">No combos match your search.</div>
 
     <p class="copied-msg" id="copiedMsg">Copied to clipboard!</p>
-    <p class="hint"><kbd>ENTER</kbd> another &middot; <kbd>ESC</kbd> Home &middot; click a hex to copy it</p>
+    <p class="hint"><kbd>ENTER</kbd> another &middot; <kbd>ESC</kbd> new combo &middot; click a hex to copy it</p>
 
     <div class="footer">
       &copy; MrMikojo &bull; Palette: Sawada + Atari GTIA &bull; MIT
@@ -76,7 +94,6 @@ const COMBOS = [{"loot_name": "Vector Hull MK-I", "base": {"name": "Black", "hex
 const search = document.getElementById('search');
 const btnRandom = document.getElementById('btnRandom');
 const btnCopyAll = document.getElementById('btnCopyAll');
-const btnHome = document.getElementById('btnHome');
 const terminal = document.getElementById('terminal');
 const empty = document.getElementById('empty');
 const copiedMsg = document.getElementById('copiedMsg');
@@ -103,10 +120,10 @@ function render(combo) {
   lines.push('Combo Name:  ' + escapeHtml(combo.loot_name));
   lines.push('Colors:');
   all.forEach(c => {
-    lines.push('  <span class="swatch" style="background:' + c.hex + '"></span><span class="name">' + escapeHtml(c.name) + '</span> (<span class="hex">' + c.hex + '</span>)');
+    lines.push('  - ' + escapeHtml(c.name) + ' (' + c.hex + ')');
   });
   lines.push('');
-  lines.push('<span class="cursor">&gt;</span> Press ENTER for another combo, or ESC to close:');
+  lines.push('Press ENTER for another combo, or ESC to close:');
   terminal.innerHTML = lines.join('\n');
   terminal.classList.remove('hidden');
   empty.style.display = 'none';
@@ -118,25 +135,14 @@ function copyAllText() {
   if (!current) return;
   const all = [current.base, ...current.combines_with];
   let text = [];
-  text.push('========================================');
-  text.push("  MrMikojo's Color Combo Picker");
-  text.push('========================================');
-  text.push('');
-  text.push('Palette sources:');
-  text.push('  - The Japanese Dictionary of Color Combinations (Sawada)');
-  text.push('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)');
-  text.push('');
-  text.push('Combo size (1 = random, 2-8 = exact total colors): ' + current.total_colors);
-  text.push('Combo Name:  ' + current.loot_name);
   text.push('Colors:');
   all.forEach(c => {
     text.push('  - ' + c.name + ' (' + c.hex + ')');
   });
-  text.push('');
-  text.push('> Press ENTER for another combo, or ESC to close:');
   navigator.clipboard.writeText(text.join('\n')).then(() => {
+    copiedMsg.textContent = 'Colors copied!';
     copiedMsg.style.display = 'block';
-    setTimeout(() => { copiedMsg.style.display = 'none'; }, 1600);
+    setTimeout(() => { copiedMsg.style.display = 'none'; }, 1400);
   });
 }
 
@@ -163,7 +169,6 @@ function doSearch() {
 }
 
 btnRandom.onclick = pickRandom;
-btnHome.onclick = () => { search.value = ''; pickRandom(); };
 btnCopyAll.onclick = copyAllText;
 let t;
 search.onkeyup = (e) => {
@@ -172,7 +177,7 @@ search.onkeyup = (e) => {
   t = setTimeout(doSearch, 150);
 };
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { btnHome.click(); }
+  if (e.key === 'Escape') { pickRandom(); }
   if (e.key === 'Enter' && document.activeElement === document.body) { pickRandom(); }
 });
 
