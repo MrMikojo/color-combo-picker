@@ -39,17 +39,25 @@
   @keyframes blink { 50% { opacity: 0; } }
   #input {
     position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-    opacity: 0; border: 0; padding: 0; font: inherit; color: transparent;
+    opacity: 0; border: 0; padding: 0; font-family: inherit; color: transparent;
+    font-size: 16px; /* 16px or more stops iPhones zooming in when it is tapped */
     background: transparent; caret-color: transparent;
   }
+  #f { display: inline; margin: 0; }
+  /* Phone keys: only on touch screens. iPhone number pads have no Enter key. */
+  #keys { display: none; margin-top: 0.9em; gap: 0.8em; }
+  @media (pointer: coarse) { #keys.on { display: flex; } }
+  #keys button {
+    font: inherit; color: #cccccc; background: #1a1a1a; border: 1px solid #555;
+    padding: 0.55em 1.1em; border-radius: 3px; min-width: 6.5em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #keys button:active { background: #333; }
   @media (max-width: 520px) { body { font-size: 14px; } #screen { padding: 10px 10px 45vh 10px; } }
 </style>
 </head>
 <body>
-<div id="screen" aria-live="polite">
-  <div id="out"></div>
-  <div id="prompt"><span id="label"></span><span id="typed"></span><span id="cursor"></span><input id="input" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type here"></div>
-</div>
+<div id="screen" aria-live="polite"><div id="out"></div><div id="prompt"><span id="label"></span><span id="typed"></span><span id="cursor"></span><form id="f" action="javascript:void(0)"><input id="input" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type here"></form></div><div id="keys"><button type="button" id="kEnter">[ ENTER ]</button><button type="button" id="kEsc">[ ESC ]</button></div></div>
 <script>
 // MrMikojo's Color Combo Picker - web version of random_combo.js.
 // Works like the terminal: type a combo size, press Enter.
@@ -70,6 +78,8 @@ const prompt = document.getElementById('prompt');
 const label = document.getElementById('label');
 const typed = document.getElementById('typed');
 const input = document.getElementById('input');
+const keys = document.getElementById('keys');
+const kEsc = document.getElementById('kEsc');
 
 function print(text, cls) {
   const d = document.createElement('div');
@@ -98,6 +108,8 @@ function ask(text, newMode) {
   typed.textContent = '';
   input.inputMode = newMode === 'size' ? 'numeric' : 'none';
   prompt.classList.add('on');
+  keys.classList.add('on');
+  kEsc.style.display = newMode === 'next' ? '' : 'none';
   focusInput();
   scrollDown();
 }
@@ -147,18 +159,17 @@ function submitSize(raw) {
   }
   const pick = pool[Math.floor(Math.random() * pool.length)];
   showCombo(pick.base, pick.comboColors);
-  print('Press ENTER for another combo, or ESC to close: ');
-  ask('', 'next');
+  ask('Press ENTER for another combo, or ESC to close: ', 'next');
 }
 
-function nextCombo() { prompt.classList.remove('on'); print(''); askSize(); }
+function nextCombo() { prompt.classList.remove('on'); print(label.textContent); print(''); askSize(); }
 function close() {
   prompt.classList.remove('on');
+  print(label.textContent);
   print('');
   print('Closed.');
   print('');
-  print('Press ENTER to start again.', 'dim');
-  ask('', 'closed');
+  ask('Press ENTER to start again. ', 'closed');
 }
 
 input.addEventListener('input', () => {
@@ -166,23 +177,29 @@ input.addEventListener('input', () => {
   typed.textContent = input.value;
   scrollDown();
 });
+function pressEnter() {
+  if (mode === 'size') submitSize(input.value);
+  else if (mode === 'next') nextCombo();
+  else if (mode === 'closed') { out.textContent = ''; showCredits(); askSize(); }
+}
+function pressEsc() {
+  if (mode === 'next') close();
+  else if (mode === 'size' && input.value) { input.value = ''; typed.textContent = ''; }
+}
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    if (mode === 'size') submitSize(input.value);
-    else if (mode === 'next') nextCombo();
-    else if (mode === 'closed') { out.textContent = ''; showCredits(); askSize(); }
-  } else if (e.key === 'Escape') {
-    e.preventDefault();
-    if (mode === 'next') close();
-    else if (mode === 'size' && input.value) { input.value = ''; typed.textContent = ''; }
-  }
+  if (e.key === 'Enter') { e.preventDefault(); pressEnter(); }
+  else if (e.key === 'Escape') { e.preventDefault(); pressEsc(); }
 });
+// Phone keyboards' Go / Done key submits the form instead of sending a key.
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); pressEnter(); });
+// On-screen keys (touch screens). Keep the keyboard up by refocusing right after.
+document.getElementById('kEnter').addEventListener('click', (e) => { e.stopPropagation(); pressEnter(); focusInput(); });
+kEsc.addEventListener('click', (e) => { e.stopPropagation(); pressEsc(); focusInput(); });
+// When a phone keyboard opens, keep the prompt in view.
+if (window.visualViewport) window.visualViewport.addEventListener('resize', scrollDown);
 // Keep typing going to the prompt wherever the page is clicked or tapped.
 screen.addEventListener('click', () => {
   if (window.getSelection().toString()) return; // let people select and copy text
-  if (mode === 'next') { nextCombo(); return; } // tap = ENTER on phones
-  if (mode === 'closed') { out.textContent = ''; showCredits(); askSize(); return; }
   focusInput();
 });
 document.addEventListener('keydown', (e) => {
