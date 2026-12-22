@@ -32,6 +32,10 @@
   #prompt { position: relative; display: none; }
   #prompt.on { display: block; }
   #typed { color: #ffffff; }
+  #hint { color: #e0a050; margin-left: 1ch; opacity: 0; transition: opacity .4s ease; }
+  #hint.on { opacity: 1; }
+  /* Credits can't be selected, so a tap on a book title doesn't start a phone's tap-to-search. */
+  .nosel { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #cursor {
     display: inline-block; width: 0.6em; height: 1.1em; vertical-align: -0.2em;
     background: #cccccc; animation: blink 1s step-end infinite;
@@ -57,7 +61,7 @@
 </style>
 </head>
 <body>
-<div id="screen" aria-live="polite"><div id="out"></div><div id="prompt"><span id="label"></span><span id="typed"></span><span id="cursor"></span><form id="f" action="javascript:void(0)"><input id="input" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type here"></form></div><div id="keys"><button type="button" id="kEnter">[ ENTER ]</button><button type="button" id="kEsc">[ ESC ]</button></div></div>
+<div id="screen" aria-live="polite"><div id="out"></div><div id="prompt"><span id="label"></span><span id="typed"></span><span id="cursor"></span><span id="hint">1-8 only</span><form id="f" action="javascript:void(0)"><input id="input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type here"></form></div><div id="keys"><button type="button" id="kEnter">[ ENTER ]</button><button type="button" id="kEsc">[ ESC ]</button></div></div>
 <script>
 // MrMikojo's Color Combo Picker - web version of random_combo.js.
 // Works like the terminal: type a combo size, press Enter.
@@ -122,8 +126,8 @@ function showCredits() {
   print('========================================');
   print('');
   print('Palette sources:');
-  print('  - The Japanese Dictionary of Color Combinations (Sawada)');
-  print('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)');
+  print('  - The Japanese Dictionary of Color Combinations (Sawada)', 'nosel');
+  print('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)', 'nosel');
   print('');
 }
 
@@ -172,8 +176,19 @@ function close() {
   ask('Press ENTER to start again. ', 'closed');
 }
 
+// Safety net: the size prompt keeps digits only, one at most, and says so when
+// letters are typed. Nothing typed here is ever sent anywhere or opened.
+const hint = document.getElementById('hint');
+let hintTimer = 0;
+function showHint() {
+  hint.classList.add('on');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hint.classList.remove('on'), 1800);
+}
 input.addEventListener('input', () => {
   if (mode !== 'size') { input.value = ''; return; }
+  const clean = input.value.replace(/[^0-9]/g, '').slice(0, 1);
+  if (clean !== input.value) { input.value = clean; showHint(); }
   typed.textContent = input.value;
   scrollDown();
 });
