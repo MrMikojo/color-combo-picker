@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MrMikojo's Color Combo Picker</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0c0c0c; }
+  body {
+    color: #cccccc;
+    font-family: Consolas, "Cascadia Mono", ui-monospace, Menlo, Monaco, monospace;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  #screen {
+    height: 100%;
+    overflow-y: auto;
+    padding: 14px 16px 40vh 16px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: text;
+  }
+  .line { min-height: 1.45em; }
+  .sw {
+    display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.5em;
+    vertical-align: -0.1em; border: 1px solid #333;
+  }
+  .err { color: #e06c6c; }
+  .dim { color: #8a8a8a; }
+  /* The typing line: the real input sits on top, invisible, so phones open the keyboard. */
+  #prompt { position: relative; display: none; }
+  #prompt.on { display: block; }
+  #typed { color: #ffffff; }
+  #cursor {
+    display: inline-block; width: 0.6em; height: 1.1em; vertical-align: -0.2em;
+    background: #cccccc; animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  #input {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    opacity: 0; border: 0; padding: 0; font: inherit; color: transparent;
+    background: transparent; caret-color: transparent;
+  }
+  @media (max-width: 520px) { body { font-size: 14px; } #screen { padding: 10px 10px 45vh 10px; } }
+</style>
+</head>
+<body>
+<div id="screen" aria-live="polite">
+  <div id="out"></div>
+  <div id="prompt"><span id="label"></span><span id="typed"></span><span id="cursor"></span><input id="input" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type here"></div>
+</div>
+<script>
+// MrMikojo's Color Combo Picker - web version of random_combo.js.
+// Works like the terminal: type a combo size, press Enter.
+// COLORS is copied from random_combo.js by build_web.js (run: node build_web.js).
+const COLORS = /*COLORS*/[];
+
+const PREFIXES = /*PREFIXES*/[];
+const CORES = /*CORES*/[];
+const SUFFIXES = /*SUFFIXES*/[];
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function generateLootName() { return rand(PREFIXES) + ' ' + rand(CORES) + ' ' + rand(SUFFIXES); }
+function formatColor(c) { return c.name + ' (#' + c.hex.replace('#', '') + ')'; }
+
+const screen = document.getElementById('screen');
+const out = document.getElementById('out');
+const prompt = document.getElementById('prompt');
+const label = document.getElementById('label');
+const typed = document.getElementById('typed');
+const input = document.getElementById('input');
+
+function print(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'line' + (cls ? ' ' + cls : '');
+  d.textContent = text === undefined ? '' : text;
+  out.appendChild(d);
+  return d;
+}
+function printColor(c) {
+  const d = print('');
+  d.append('  - ');
+  const sw = document.createElement('span');
+  sw.className = 'sw';
+  sw.style.background = c.hex;
+  d.append(sw, formatColor(c));
+}
+function scrollDown() { screen.scrollTop = screen.scrollHeight; }
+
+// mode: "size" (typing a number), "next" (Enter / Esc), "closed" (Enter starts again)
+let mode = 'size';
+
+function ask(text, newMode) {
+  mode = newMode;
+  label.textContent = text;
+  input.value = '';
+  typed.textContent = '';
+  input.inputMode = newMode === 'size' ? 'numeric' : 'none';
+  prompt.classList.add('on');
+  focusInput();
+  scrollDown();
+}
+function focusInput() { input.focus({ preventScroll: true }); }
+
+function showCredits() {
+  print('');
+  print('========================================');
+  print("  MrMikojo's Color Combo Picker");
+  print('========================================');
+  print('');
+  print('Palette sources:');
+  print('  - The Japanese Dictionary of Color Combinations (Sawada)');
+  print('  - Atari 8-Bit Family GTIA Palette (lospec.com/palette-list/atari-8-bit-family-gtia)');
+  print('');
+}
+
+function showCombo(base, comboColors) {
+  print('');
+  print('Combo Name:  ' + generateLootName());
+  print('Colors:');
+  [base, ...comboColors].forEach(printColor);
+  print('');
+}
+
+function askSize() { ask('Combo size (1 = random, 2-8 = exact total colors): ', 'size'); }
+
+function submitSize(raw) {
+  // echo the line as the terminal leaves it
+  print(label.textContent + raw);
+  prompt.classList.remove('on');
+  const n = parseInt(String(raw).trim(), 10);
+  if (isNaN(n) || n !== 1 && (n < 2 || n > 8)) {
+    print('Please enter 1, or 2 through 8.');
+    askSize();
+    return;
+  }
+  const candidates = COLORS.map(c => {
+    const comboColors = (c.combinations || []).filter(i => COLORS[i]).map(i => COLORS[i]);
+    return { base: c, comboColors, total: 1 + comboColors.length };
+  });
+  const pool = n === 1 ? candidates : candidates.filter(c => c.total === n);
+  if (pool.length === 0) {
+    print('No combos with ' + n + ' total colors found in this file.');
+    askSize();
+    return;
+  }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  showCombo(pick.base, pick.comboColors);
+  print('Press ENTER for another combo, or ESC to close: ');
+  ask('', 'next');
+}
+
+function nextCombo() { prompt.classList.remove('on'); print(''); askSize(); }
+function close() {
+  prompt.classList.remove('on');
+  print('');
+  print('Closed.');
+  print('');
+  print('Press ENTER to start again.', 'dim');
+  ask('', 'closed');
+}
+
+input.addEventListener('input', () => {
+  if (mode !== 'size') { input.value = ''; return; }
+  typed.textContent = input.value;
+  scrollDown();
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (mode === 'size') submitSize(input.value);
+    else if (mode === 'next') nextCombo();
+    else if (mode === 'closed') { out.textContent = ''; showCredits(); askSize(); }
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    if (mode === 'next') close();
+    else if (mode === 'size' && input.value) { input.value = ''; typed.textContent = ''; }
+  }
+});
+// Keep typing going to the prompt wherever the page is clicked or tapped.
+screen.addEventListener('click', () => {
+  if (window.getSelection().toString()) return; // let people select and copy text
+  if (mode === 'next') { nextCombo(); return; } // tap = ENTER on phones
+  if (mode === 'closed') { out.textContent = ''; showCredits(); askSize(); return; }
+  focusInput();
+});
+document.addEventListener('keydown', (e) => {
+  if (document.activeElement !== input && !e.ctrlKey && !e.metaKey && !e.altKey) focusInput();
+});
+
+showCredits();
+askSize();
+</script>
+</body>
+</html>

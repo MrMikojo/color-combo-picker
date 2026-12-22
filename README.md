@@ -59,10 +59,23 @@ COMBINES WITH:
 
 All names and hex values come from `assets/textures/mechs/wada/colors.json` (Matt DesLauriers palette, MIT License).
 
+## Web version
+
+`index.html` is the same tool in the browser (color.mrmikojo.com): type a combo size, press **Enter**; **Enter** again for another combo, **Esc** to close (then **Enter** starts over). On a phone, tap the screen to type, and tap for another combo.
+
+It is built from `web/template.html` with the colors and names copied out of `random_combo.js`, so both versions pick from the same combos. After changing `random_combo.js` or the template, run:
+
+```
+node build_web.js
+```
+
 ## Files
 
 - `random_combo.js` — the Node.js script
 - `run.bat` — Windows wrapper (double-click to run)
+- `index.html` — the web version (built, don't edit by hand)
+- `web/template.html` — the web version's page
+- `build_web.js` — builds `index.html` from the template and `random_combo.js`
 
 ## Requirements
 
